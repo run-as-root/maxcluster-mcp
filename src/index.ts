@@ -68,10 +68,17 @@ class ClusterControlMCPServer {
   private server: Server;
 
   constructor() {
-    this.server = new Server({
-      name: "clustercontrol-mcp-server",
-      version: "1.0.0",
-    });
+    this.server = new Server(
+      {
+        name: "clustercontrol-mcp-server",
+        version: "2.1.0",
+      },
+      {
+        capabilities: {
+          tools: {},
+        },
+      },
+    );
 
     this.setupToolHandlers();
     this.setupErrorHandling();

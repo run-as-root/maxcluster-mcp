@@ -5,6 +5,19 @@ All notable changes to the MaxCluster MCP Server will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-03
+
+### Security
+- MCP TypeScript SDK 0.4.0 → 1.32.2, zod 3 → 4.6.7, axios 1.22.0 (with form-data 4.0.6 and follow-redirects 1.16.3).
+  `npm audit` reports no advisories (was 4 high, 1 moderate).
+
+### Fixed
+- The server declares its `tools` capability in the MCP handshake and reports its real version.
+
+### Changed
+- The server negotiates MCP protocol versions up to 2025-11-25. Tools and their parameters are unchanged;
+  validation errors use zod 4 wording.
+
 ## [2.0.0] - 2025-10-10
 
 ### 🎉 Major Release: Complete Magento 2 Infrastructure Automation

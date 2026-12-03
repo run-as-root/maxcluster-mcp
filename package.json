@@ -1,6 +1,6 @@
 {
   "name": "maxcluster-mcp-server",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "MCP Server for MaxCluster infrastructure management - Complete Magento 2 environment provisioning with one command",
   "main": "dist/index.js",
   "type": "module",
@@ -42,9 +42,9 @@
   },
   "homepage": "https://github.com/run-as-root/maxcluster-mcp#readme",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^0.4.0",
-    "axios": "^1.6.0",
-    "zod": "^3.22.0"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "axios": "^1.22.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
