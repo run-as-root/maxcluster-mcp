@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420"
+     fill="none" stroke="#100F0F" stroke-width="4" stroke-linejoin="round" role="img" aria-labelledby="title description">
+  <title id="title">maxcluster MCP by run_as_root</title>
+  <desc id="description">A list_clusters request travels along a cable to three rack servers beneath a cloud marked MCP.</desc>
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .cloud { animation: hover 8s ease-in-out infinite; }
+      .packet { animation: send 4s linear infinite; }
+      .led { animation: activity 4s ease-in-out infinite; }
+      .caret { animation: blink 2s ease-in-out infinite; }
+    }
+    @keyframes hover { 50% { transform: translateY(-7px); } }
+    @keyframes send { from { stroke-dashoffset: 32; } to { stroke-dashoffset: -348; } }
+    @keyframes activity { 0%, 78%, 91%, 100% { opacity: 1; } 84%, 96% { opacity: .24; } }
+    @keyframes blink { 0%, 20%, 100% { opacity: 1; } 55%, 75% { opacity: .14; } }
+  </style>
+
+  <defs>
+    <path id="spark" fill="#FFFEFC" stroke="none" d="M0-23Q2-2 20 0Q2 2 0 23Q-2 2-20 0Q-2-2 0-23Z"/>
+    <path id="cable" d="M518 315H589Q611 315 611 337V344Q611 366 633 366H666Q688 366 688 344Q688 322 710 322H763"/>
+    <path id="cloud" d="M50 0A50 50 0 1 1 65-98C90-150 158-146 183-102C210-124 250-114 262-91A46 46 0 0 1 257 0Z"/>
+    <g id="server">
+      <path d="M0 0L109 42L452-20V39L109 101L0 59Z" fill="#100F0F"/>
+      <path d="M0 0L109 42V93L0 51Z" fill="currentColor"/>
+      <path d="M43 28L94 48M43 37L94 57M43 46L94 66M43 55L94 75" stroke-width="3"/>
+      <g transform="matrix(1 -.18 0 1 109 42)">
+        <rect width="343" height="51" fill="#FFFEFC"/>
+        <rect x="14" y="12" width="128" height="27" rx="3" fill="#100F0F"/>
+        <path d="M26 25H79M86 25H102" stroke="currentColor" stroke-width="8"/>
+        <path class="led" d="M110 25H118M124 25H132" stroke="#FFFEFC" stroke-width="8"/>
+        <path d="M165 13V38M175 13V38M185 13V38M195 13V38M205 13V38M215 13V38M225 13V38M235 13V38M245 13V38M255 13V38" stroke-width="3.5"/>
+        <circle cx="305" cy="25.5" r="15" fill="currentColor"/>
+        <path d="M305 16V26" stroke-linecap="round"/>
+      </g>
+    </g>
+  </defs>
+
+  <path fill="#5D63FF" stroke="none" d="M0 0H1280V420H0Z"/>
+
+  <!-- run_as_root wordmark and maxcluster lettering in Oxanium Regular. -->
+  <g transform="translate(66 54) scale(1.16)" stroke="none">
+    <path
+        d="M17.8991 33.6984C26.6799 33.6984 33.7982 26.5801 33.7982 17.7992C33.7982 9.01842 26.6799 1.90015 17.8991 1.90015C9.11827 1.90015 2 9.01842 2 17.7992C2 26.5801 9.11827 33.6984 17.8991 33.6984Z"
+        stroke="#FFFEFC" stroke-width="2.40733" stroke-miterlimit="10"/>
+    <path d="M17.898 42.1V20.6168L10.6309 13.3611" stroke="#FFFEFC" stroke-width="2.40733" stroke-miterlimit="10"/>
+    <path d="M17.8984 21.2256L23.5791 9.52515" stroke="#FFFEFC" stroke-width="2.40733" stroke-miterlimit="10"/>
+    <path d="M17.8992 26.6433L23.571 21.8041" stroke="#FFFEFC" stroke-width="2.40733" stroke-miterlimit="10"/>
+    <path
+        d="M58.3634 18.1219V12.9049H61.4936V5.39254H47.9295V20H50.0163V12.9049H56.2766V20H61.7022V18.1219H58.3634ZM50.0163 7.27064H59.4068V11.0268H50.0163V7.27064ZM77.3588 5.39254H75.272V17.9132H66.2989V5.39254H64.2121V20H77.3588V5.39254ZM91.7478 5.39254V18.1219H90.9131L84.4649 5.39254H80.2705V20H82.3573V7.27064H83.192L89.6402 20H93.8346V5.39254H91.7478ZM114.238 20H116.534L110.127 5.39254H106.643L100.299 20H102.49L104.493 15.4091H112.214L114.238 20ZM105.307 13.531L108.02 7.27064H108.646L111.4 13.531H105.307ZM129.897 7.27064V5.39254H118.628V13.218H128.019V18.1219H118.419V20H130.105V11.3399H120.715V7.27064H129.897ZM58.3634 39.1219V33.9049H61.4936V26.3925H47.9295V41H50.0163V33.9049H56.2766V41H61.7022V39.1219H58.3634ZM50.0163 28.2706H59.4068V32.0268H50.0163V28.2706ZM71.0985 41.2087C75.4598 41.2087 78.6109 37.849 78.6109 33.6963C78.6109 29.5436 75.4598 26.1839 71.0985 26.1839C66.7371 26.1839 63.5861 29.5436 63.5861 33.6963C63.5861 37.849 66.7371 41.2087 71.0985 41.2087ZM71.0985 39.2262C67.9474 39.2262 65.7772 36.8473 65.7772 33.6963C65.7772 30.5452 67.9474 28.1663 71.0985 28.1663C74.2495 28.1663 76.4198 30.5452 76.4198 33.6963C76.4198 36.8473 74.2495 39.2262 71.0985 39.2262ZM87.7886 41.2087C92.15 41.2087 95.301 37.849 95.301 33.6963C95.301 29.5436 92.15 26.1839 87.7886 26.1839C83.4273 26.1839 80.2762 29.5436 80.2762 33.6963C80.2762 37.849 83.4273 41.2087 87.7886 41.2087ZM87.7886 39.2262C84.6376 39.2262 82.4673 36.8473 82.4673 33.6963C82.4673 30.5452 84.6376 28.1663 87.7886 28.1663C90.9397 28.1663 93.1099 30.5452 93.1099 33.6963C93.1099 36.8473 90.9397 39.2262 87.7886 39.2262ZM108.86 26.3925H95.5048V28.2706H101.139V41H103.226V28.2706H108.86V26.3925Z"
+        fill="#FFFEFC"/>
+  </g>
+  <g transform="translate(56 222) scale(.121)" fill="#FFFEFC" stroke="none">
+    <path d="M80 0V-520H670Q820 -520 820 -370V0H740V-380Q740 -450 670 -450H490V0H410V-450H160V0Z"/>
+    <path d="M1099 0Q948 0 948 -151Q948 -302 1099 -302H1282V-380Q1282 -450 1212 -450H998V-490L1038 -520H1212Q1362 -520 1362 -370V0ZM1028 -140Q1028 -70 1098 -70H1282V-237H1098Q1028 -237 1028 -167Z"/>
+    <path d="M1468 -15 1652 -265 1475 -505 1482 -520H1556L1698 -323L1840 -520H1914L1921 -505L1745 -265L1928 -15L1921 0H1847L1698 -207L1549 0H1475Z"/>
+    <path d="M2030 -150V-370Q2030 -520 2180 -520H2376L2416 -490V-450H2180Q2110 -450 2110 -380V-140Q2110 -70 2180 -70H2416V-30L2376 0H2180Q2030 0 2030 -150Z"/>
+    <path d="M2538 -142V-740H2618V-134Q2618 -65 2688 -61V8Q2538 8 2538 -142Z"/>
+    <path d="M2798 -150V-520H2878V-140Q2878 -70 2948 -70H3148V-520H3228V0H2948Q2798 0 2798 -150Z"/>
+    <path d="M3368 -30V-70H3599Q3668 -70 3668 -140Q3668 -211 3613 -220L3494 -240Q3368 -261 3368 -377Q3368 -520 3518 -520H3685L3725 -490V-450H3517Q3447 -450 3447 -380Q3447 -317 3506 -307L3625 -287Q3749 -267 3749 -144Q3749 0 3597 0H3408Z"/>
+    <path d="M3884 -150V-690H3964V-520H4154V-450H3964V-140Q3964 -70 4034 -70H4164V-30L4124 0H4034Q3884 0 3884 -150Z"/>
+    <path d="M4272 -150V-370Q4272 -520 4422 -520H4552Q4702 -520 4702 -370V-229H4352V-140Q4352 -70 4422 -70H4682V-30L4642 0H4422Q4272 0 4272 -150ZM4352 -294H4622V-380Q4622 -450 4552 -450H4422Q4352 -450 4352 -380Z"/>
+    <path d="M4850 0V-460Q4885 -520 4980 -520H5080L5120 -490V-450H4991Q4949 -450 4930 -427V0Z"/>
+  </g>
+
+  <use href="#spark" transform="translate(565 81) scale(1.05)"/>
+  <use href="#spark" transform="translate(596 104) scale(.48)"/>
+  <use href="#spark" transform="translate(714 230) scale(.65)"/>
+  <use href="#spark" transform="translate(1220 70) scale(.85)"/>
+  <use href="#spark" transform="translate(1230 203) scale(.53)"/>
+  <use href="#spark" transform="translate(1143 371) scale(.75)"/>
+
+  <!-- MCP tool call -->
+  <use href="#cable" stroke-width="10"/>
+  <use href="#cable" class="packet" stroke="#F2D746" stroke-width="4" stroke-dasharray="28 352" stroke-dashoffset="-126" stroke-linecap="round"/>
+  <g transform="translate(66 278)">
+    <rect x="7" y="7" width="465" height="74" rx="13" fill="#100F0F"/>
+    <rect width="465" height="74" rx="13" fill="#FFFEFC"/>
+    <path d="M389 0H452A13 13 0 0 1 465 13V61A13 13 0 0 1 452 74H389Z" fill="#5EE1B2"/>
+    <path d="M24 24L38 37L24 50M44 50H60M442 24V42H412L423 31M412 42L423 53" stroke-width="4.5" stroke-linecap="round"/>
+    <text x="79" y="48" font-size="35" font-family="'Liberation Mono', 'Courier New', monospace" font-weight="bold"
+          textLength="273" lengthAdjust="spacingAndGlyphs" fill="#100F0F" stroke="none">list_clusters</text>
+    <path class="caret" d="M360 19V55" stroke="#5D63FF"/>
+  </g>
+
+  <!-- Rack, network socket and top panel -->
+  <g stroke="#FFFEFC" stroke-width="2" opacity=".32">
+    <path d="M707 356L849 411L1225 343M932 407L1093 378"/>
+  </g>
+  <g transform="translate(745 173)">
+    <path d="M-9 177L109 225L460 160V148L339 102L-9 165Z" fill="#100F0F"/>
+    <use href="#server" y="118" color="#FA897A"/>
+    <use href="#server" y="59" color="#F2D746"/>
+    <use href="#server" color="#5EE1B2"/>
+    <path d="M0 0L343-62L452-20L109 42Z" fill="#FFFEFC"/>
+    <path d="M52 1L341-51L397-29L109 24Z" fill="#100F0F"/>
+    <path d="M15 23L28 28M15 82L28 87" stroke-width="7"/>
+    <path d="M11 132L31 140V166L11 158Z" fill="#100F0F" stroke-width="3"/>
+    <path d="M-12 140H17V158H-12Z" fill="#FFFEFC"/>
+    <path d="M-5 140V158M2 140V158" stroke-width="2.5"/>
+  </g>
+
+  <!-- Cloud and MCP symbol (modelcontextprotocol/modelcontextprotocol, docs/favicon.svg). -->
+  <g class="cloud">
+    <g transform="matrix(1 -.18 0 1 830 193)">
+      <use href="#cloud" x="-22" y="-13" fill="#F2D746"/>
+      <use href="#cloud" fill="#FFFEFC"/>
+      <path d="M-8-64L1-59M-7-74L3-68M-4-84L7-78" stroke-width="2.8"/>
+      <path d="M-29-102L-48-122M-39-85L-79-103M-43-64L-66-66M306-78L326-96M313-59L355-71M315-39L340-36" stroke="#FFFEFC" stroke-width="5"/>
+      <g transform="translate(30 -99) scale(.52)" stroke-width="12" stroke-linecap="round">
+        <path d="M23.5996 85.2532L86.2021 22.6507C94.8457 14.0071 108.86 14.0071 117.503 22.6507C126.147 31.2942 126.147 45.3083 117.503 53.9519L70.2254 101.23"/>
+        <path d="M70.8789 100.578L117.504 53.952C126.148 45.3083 140.163 45.3083 148.806 53.952L149.132 54.278C157.776 62.9216 157.776 76.9357 149.132 85.5792L92.5139 142.198C89.6327 145.079 89.6327 149.75 92.5139 152.631L104.14 164.257"/>
+        <path d="M101.853 38.3013L55.553 84.6011C46.9094 93.2447 46.9094 107.258 55.553 115.902C64.1966 124.546 78.2106 124.546 86.8543 115.902L133.154 69.6025"/>
+      </g>
+      <!-- Oxanium SemiBold -->
+      <g transform="translate(133 -29) scale(.067)" stroke="none" fill="#100F0F">
+        <path d="M85 0V-690H235L442 -248L649 -690H799V0H676V-482L494 -94H389L207 -482V0Z"/>
+        <path d="M959 -163V-527Q959 -690 1122 -690H1394L1453 -644V-579H1125Q1081 -579 1081 -536V-154Q1081 -111 1125 -111H1453V-46L1394 0H1122Q959 0 959 -163Z"/>
+        <path d="M1588 0V-690H1920Q2083 -690 2083 -527V-394Q2083 -232 1920 -232H1710V0ZM1710 -343H1917Q1961 -343 1961 -387V-536Q1961 -579 1917 -579H1710Z"/>
+      </g>
+    </g>
+  </g>
+</svg>

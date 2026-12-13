@@ -1,9 +1,17 @@
 {
   "name": "maxcluster-mcp-server",
   "version": "2.1.0",
-  "description": "MCP Server for MaxCluster infrastructure management - Complete Magento 2 environment provisioning with one command",
+  "description": "MCP server for maxcluster. Check service health, manage PHP and web servers, and provision Magento 2 infrastructure.",
   "main": "dist/index.js",
   "type": "module",
+  "files": [
+    "dist",
+    "src",
+    "tsconfig.json",
+    "CHANGELOG.md",
+    "docs/*.md",
+    "examples"
+  ],
   "scripts": {
     "build": "tsc",
     "dev": "tsx src/index.ts",
