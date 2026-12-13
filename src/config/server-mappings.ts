@@ -41,58 +41,17 @@ export const SERVER_MAPPINGS: ServerMappings = {
   },
 };
 
-/**
- * Normalize server name for lookup
- * Converts to lowercase and handles common variations
- */
 export function normalizeServerName(name: string): string {
-  return name.toLowerCase().trim();
+  return name.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-/**
- * Find server mapping by name
- * Supports partial matching and common variations
- */
+// Never choose a target by substring or by mapping order.
 export function findServerMapping(serverName: string): ServerMapping | null {
-  const normalizedName = normalizeServerName(serverName);
-
-  // Direct match
-  if (SERVER_MAPPINGS[normalizedName]) {
-    return SERVER_MAPPINGS[normalizedName];
-  }
-
-  // Partial matching - find the best match
-  const mappingKeys = Object.keys(SERVER_MAPPINGS);
-
-  // Exact word match
-  for (const key of mappingKeys) {
-    if (normalizedName === key) {
-      return SERVER_MAPPINGS[key];
-    }
-  }
-
-  // Contains match - check if the input contains all words from a mapping key
-  for (const key of mappingKeys) {
-    const keyWords = key.split(" ");
-    const nameWords = normalizedName.split(" ");
-
-    const allWordsPresent = keyWords.every((keyWord) =>
-      nameWords.some((nameWord) => nameWord.includes(keyWord)),
-    );
-
-    if (allWordsPresent) {
-      return SERVER_MAPPINGS[key];
-    }
-  }
-
-  // Fuzzy match - check if input contains key words
-  for (const key of mappingKeys) {
-    if (normalizedName.includes(key)) {
-      return SERVER_MAPPINGS[key];
-    }
-  }
-
-  return null;
+  const name = normalizeServerName(serverName);
+  const matches = Object.entries(SERVER_MAPPINGS).filter(
+    ([alias]) => normalizeServerName(alias) === name,
+  );
+  return matches.length === 1 ? matches[0][1] : null;
 }
 
 /**

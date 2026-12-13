@@ -1,27 +1,30 @@
 import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
 import {
   findServerMapping,
-  getAvailableServers,
+  normalizeServerName,
 } from "../config/server-mappings.js";
 import type { ServerMapping } from "../config/server-mappings.js";
 
+const operations = [
+  "nginx_restart",
+  "nginx_reload",
+  "php_restart",
+  "php_reload",
+  "apache_restart",
+  "apache_reload",
+  "apache_start",
+] as const;
+
 export interface IntelligentServerRequest {
   serverName: string;
-  operation:
-    | "nginx_restart"
-    | "nginx_reload"
-    | "php_restart"
-    | "php_reload"
-    | "apache_restart"
-    | "apache_reload"
-    | "apache_start";
+  operation: (typeof operations)[number];
   personalAccessToken?: string;
 }
 
 export interface ResolvedServerOperation {
   clusterId: string;
   serverCharacter: string;
-  operation: string;
+  operation: IntelligentServerRequest["operation"];
   personalAccessToken?: string | undefined;
   originalServerName: string;
   resolvedMapping: ServerMapping;
@@ -32,68 +35,23 @@ export interface ResolvedServerOperation {
   };
 }
 
-/**
- * Parse natural language server requests and resolve them to specific operations
- */
+// Accept either "reload nginx" or "nginx reload" at the start. The entire
+// remainder after an optional "on" must match one configured alias.
 export function parseServerRequest(input: string): IntelligentServerRequest {
-  const normalizedInput = input.toLowerCase().trim();
+  const [first, second, ...target] = normalizeServerName(input).split(" ");
+  const operation = operations.find(
+    (name) => name === `${second}_${first}` || name === `${first}_${second}`,
+  );
 
-  // Determine operation type
-  let operation: IntelligentServerRequest["operation"];
-
-  if (
-    normalizedInput.includes("restart nginx") ||
-    normalizedInput.includes("nginx restart")
-  ) {
-    operation = "nginx_restart";
-  } else if (
-    normalizedInput.includes("reload nginx") ||
-    normalizedInput.includes("nginx reload")
-  ) {
-    operation = "nginx_reload";
-  } else if (
-    normalizedInput.includes("restart php") ||
-    normalizedInput.includes("php restart")
-  ) {
-    operation = "php_restart";
-  } else if (
-    normalizedInput.includes("reload php") ||
-    normalizedInput.includes("php reload")
-  ) {
-    operation = "php_reload";
-  } else if (
-    normalizedInput.includes("restart apache") ||
-    normalizedInput.includes("apache restart")
-  ) {
-    operation = "apache_restart";
-  } else if (
-    normalizedInput.includes("reload apache") ||
-    normalizedInput.includes("apache reload")
-  ) {
-    operation = "apache_reload";
-  } else if (
-    normalizedInput.includes("start apache") ||
-    normalizedInput.includes("apache start")
-  ) {
-    operation = "apache_start";
-  } else if (normalizedInput.includes("restart")) {
-    // Default to nginx restart for generic "restart" commands
-    operation = "nginx_restart";
-  } else {
-    // Default operation if no specific action is mentioned
-    operation = "nginx_restart";
+  if (target[0] === "on") target.shift();
+  if (!operation || target.length === 0) {
+    throw new McpError(
+      ErrorCode.InvalidParams,
+      'Specify one action, service and alias, e.g. "reload nginx on shop staging".',
+    );
   }
 
-  // Extract server name - remove operation keywords
-  const serverName = normalizedInput
-    .replace(/\b(restart|reload|nginx|php|server)\b/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  return {
-    serverName,
-    operation,
-  };
+  return { serverName: target.join(" "), operation };
 }
 
 /**
@@ -105,13 +63,9 @@ export function resolveServerOperation(
   const mapping = findServerMapping(request.serverName);
 
   if (!mapping) {
-    const availableServers = getAvailableServers()
-      .map(({ name }) => `"${name}"`)
-      .join(", ");
-
     throw new McpError(
       ErrorCode.InvalidParams,
-      `Server "${request.serverName}" not found in mappings. Available servers: ${availableServers}`,
+      "Specify one exact server alias from list_available_servers.",
     );
   }
 
@@ -141,9 +95,7 @@ export function generateConfirmationMessage(
     apache_start: "starting Apache",
   };
 
-  const action =
-    actionMap[resolved.operation as keyof typeof actionMap] ||
-    resolved.operation;
+  const action = actionMap[resolved.operation];
   const description =
     resolved.resolvedMapping.description || resolved.originalServerName;
 

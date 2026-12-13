@@ -21,33 +21,12 @@ export const SERVER_MAPPINGS = {
     },
 };
 export function normalizeServerName(name) {
-    return name.toLowerCase().trim();
+    return name.trim().toLowerCase().replace(/\s+/g, " ");
 }
 export function findServerMapping(serverName) {
-    const normalizedName = normalizeServerName(serverName);
-    if (SERVER_MAPPINGS[normalizedName]) {
-        return SERVER_MAPPINGS[normalizedName];
-    }
-    const mappingKeys = Object.keys(SERVER_MAPPINGS);
-    for (const key of mappingKeys) {
-        if (normalizedName === key) {
-            return SERVER_MAPPINGS[key];
-        }
-    }
-    for (const key of mappingKeys) {
-        const keyWords = key.split(" ");
-        const nameWords = normalizedName.split(" ");
-        const allWordsPresent = keyWords.every((keyWord) => nameWords.some((nameWord) => nameWord.includes(keyWord)));
-        if (allWordsPresent) {
-            return SERVER_MAPPINGS[key];
-        }
-    }
-    for (const key of mappingKeys) {
-        if (normalizedName.includes(key)) {
-            return SERVER_MAPPINGS[key];
-        }
-    }
-    return null;
+    const name = normalizeServerName(serverName);
+    const matches = Object.entries(SERVER_MAPPINGS).filter(([alias]) => normalizeServerName(alias) === name);
+    return matches.length === 1 ? matches[0][1] : null;
 }
 export function getAvailableServers() {
     return Object.entries(SERVER_MAPPINGS).map(([name, mapping]) => ({

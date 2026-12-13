@@ -5,6 +5,15 @@ All notable changes to the MaxCluster MCP Server will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- `intelligent_server_operation` requires an explicit action, service and unique server alias. Unrecognized commands no longer default to an NGINX restart, and partial aliases no longer select a server.
+- PHP, NGINX and Apache tools now use a single `/api/v1/` prefix and the numeric cluster ID for both server lookup and service requests.
+
+### Added
+- Offline regression tests exercise all 13 web server and PHP tools and the alias commands over MCP. CI runs them on Node.js 20, 22, 24 and 26 and checks the committed build.
+
 ## [2.1.0] - 2026-12-03
 
 ### Security

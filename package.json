@@ -8,7 +8,8 @@
     "build": "tsc",
     "dev": "tsx src/index.ts",
     "start": "node dist/index.js",
-    "watch": "tsx watch src/index.ts"
+    "watch": "tsx watch src/index.ts",
+    "test": "npm run build && node --test test/*.test.js"
   },
   "keywords": [
     "mcp",

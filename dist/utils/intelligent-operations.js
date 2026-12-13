@@ -1,58 +1,28 @@
 import { McpError, ErrorCode } from "@modelcontextprotocol/sdk/types.js";
-import { findServerMapping, getAvailableServers, } from "../config/server-mappings.js";
+import { findServerMapping, normalizeServerName, } from "../config/server-mappings.js";
+const operations = [
+    "nginx_restart",
+    "nginx_reload",
+    "php_restart",
+    "php_reload",
+    "apache_restart",
+    "apache_reload",
+    "apache_start",
+];
 export function parseServerRequest(input) {
-    const normalizedInput = input.toLowerCase().trim();
-    let operation;
-    if (normalizedInput.includes("restart nginx") ||
-        normalizedInput.includes("nginx restart")) {
-        operation = "nginx_restart";
+    const [first, second, ...target] = normalizeServerName(input).split(" ");
+    const operation = operations.find((name) => name === `${second}_${first}` || name === `${first}_${second}`);
+    if (target[0] === "on")
+        target.shift();
+    if (!operation || target.length === 0) {
+        throw new McpError(ErrorCode.InvalidParams, 'Specify one action, service and alias, e.g. "reload nginx on shop staging".');
     }
-    else if (normalizedInput.includes("reload nginx") ||
-        normalizedInput.includes("nginx reload")) {
-        operation = "nginx_reload";
-    }
-    else if (normalizedInput.includes("restart php") ||
-        normalizedInput.includes("php restart")) {
-        operation = "php_restart";
-    }
-    else if (normalizedInput.includes("reload php") ||
-        normalizedInput.includes("php reload")) {
-        operation = "php_reload";
-    }
-    else if (normalizedInput.includes("restart apache") ||
-        normalizedInput.includes("apache restart")) {
-        operation = "apache_restart";
-    }
-    else if (normalizedInput.includes("reload apache") ||
-        normalizedInput.includes("apache reload")) {
-        operation = "apache_reload";
-    }
-    else if (normalizedInput.includes("start apache") ||
-        normalizedInput.includes("apache start")) {
-        operation = "apache_start";
-    }
-    else if (normalizedInput.includes("restart")) {
-        operation = "nginx_restart";
-    }
-    else {
-        operation = "nginx_restart";
-    }
-    const serverName = normalizedInput
-        .replace(/\b(restart|reload|nginx|php|server)\b/g, "")
-        .replace(/\s+/g, " ")
-        .trim();
-    return {
-        serverName,
-        operation,
-    };
+    return { serverName: target.join(" "), operation };
 }
 export function resolveServerOperation(request) {
     const mapping = findServerMapping(request.serverName);
     if (!mapping) {
-        const availableServers = getAvailableServers()
-            .map(({ name }) => `"${name}"`)
-            .join(", ");
-        throw new McpError(ErrorCode.InvalidParams, `Server "${request.serverName}" not found in mappings. Available servers: ${availableServers}`);
+        throw new McpError(ErrorCode.InvalidParams, "Specify one exact server alias from list_available_servers.");
     }
     return {
         clusterId: mapping.clusterId,
@@ -73,8 +43,7 @@ export function generateConfirmationMessage(resolved) {
         apache_reload: "reloading Apache configuration",
         apache_start: "starting Apache",
     };
-    const action = actionMap[resolved.operation] ||
-        resolved.operation;
+    const action = actionMap[resolved.operation];
     const description = resolved.resolvedMapping.description || resolved.originalServerName;
     const clusterInfo = resolved.clusterDetails
         ? ` - ${resolved.clusterDetails.name} (${resolved.clusterDetails.status})`

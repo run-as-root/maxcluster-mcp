@@ -60,20 +60,33 @@ export const ERROR_MESSAGES = {
   API_REQUEST_FAILED: "API request failed",
 } as const;
 
-// API endpoints
+// API_CONFIG.BASE_URL includes the version. Keep service paths relative to it.
+const managedEndpoint = (path: string) => (clusterId: number, serverId: number) =>
+  `clusters/${clusterId}/servers/${serverId}/managed/${path}`;
+
 export const API_ENDPOINTS = {
   CLUSTERS_LIST: () => `clusters`,
-  NGINX_RESTART: (clusterId: number, serverId: number) =>
-    `clusters/${clusterId}/servers/${serverId}/managed/nginx/actions/restart`,
-  NGINX_RELOAD: (clusterId: number, serverId: number) =>
-    `clusters/${clusterId}/servers/${serverId}/managed/nginx/actions/reload`,
-  PHP_RESTART: (clusterId: number, serverId: number) =>
-    `clusters/${clusterId}/servers/${serverId}/managed/php/actions/restart`,
   SERVERS_LIST: (clusterId: number) => `clusters/${clusterId}/servers`,
   SERVER_INFO: (clusterId: number, serverId: number) =>
     `clusters/${clusterId}/servers/${serverId}`,
   SERVER_VOLUMES: (clusterId: number) =>
     `clusters/${clusterId}/volumes/actions/size`,
+
+  // Web server and PHP endpoints
+  NGINX_RESTART: managedEndpoint("nginx/actions/restart"),
+  NGINX_RELOAD: managedEndpoint("nginx/actions/reload"),
+  PHP_RESTART: managedEndpoint("php/actions/restart"),
+  PHP_RELOAD: managedEndpoint("php/actions/reload"),
+  PHP_STATUS: managedEndpoint("php"),
+  PHP_INSTALL_VERSION: managedEndpoint("php/actions/install_version"),
+  PHP_UNINSTALL_VERSION: managedEndpoint("php/actions/uninstall_version"),
+  PHP_CHANGE_CLI: managedEndpoint("php/actions/change_cli"),
+  PHP_CHANGE_COMPOSER: managedEndpoint("php/actions/change_composer"),
+  WEBSERVER_STATUS: managedEndpoint("webserver"),
+  WEBSERVER_SWITCH: managedEndpoint("webserver/actions/switch"),
+  APACHE_RESTART: managedEndpoint("apache/actions/restart"),
+  APACHE_RELOAD: managedEndpoint("apache/actions/reload"),
+  APACHE_STATUS: managedEndpoint("apache"),
 
   // MySQL/MariaDB endpoints
   MYSQL_STATUS: (clusterId: number, serverId: number) =>

@@ -20,12 +20,23 @@ export declare const ERROR_MESSAGES: {
 };
 export declare const API_ENDPOINTS: {
     readonly CLUSTERS_LIST: () => string;
-    readonly NGINX_RESTART: (clusterId: number, serverId: number) => string;
-    readonly NGINX_RELOAD: (clusterId: number, serverId: number) => string;
-    readonly PHP_RESTART: (clusterId: number, serverId: number) => string;
     readonly SERVERS_LIST: (clusterId: number) => string;
     readonly SERVER_INFO: (clusterId: number, serverId: number) => string;
     readonly SERVER_VOLUMES: (clusterId: number) => string;
+    readonly NGINX_RESTART: (clusterId: number, serverId: number) => string;
+    readonly NGINX_RELOAD: (clusterId: number, serverId: number) => string;
+    readonly PHP_RESTART: (clusterId: number, serverId: number) => string;
+    readonly PHP_RELOAD: (clusterId: number, serverId: number) => string;
+    readonly PHP_STATUS: (clusterId: number, serverId: number) => string;
+    readonly PHP_INSTALL_VERSION: (clusterId: number, serverId: number) => string;
+    readonly PHP_UNINSTALL_VERSION: (clusterId: number, serverId: number) => string;
+    readonly PHP_CHANGE_CLI: (clusterId: number, serverId: number) => string;
+    readonly PHP_CHANGE_COMPOSER: (clusterId: number, serverId: number) => string;
+    readonly WEBSERVER_STATUS: (clusterId: number, serverId: number) => string;
+    readonly WEBSERVER_SWITCH: (clusterId: number, serverId: number) => string;
+    readonly APACHE_RESTART: (clusterId: number, serverId: number) => string;
+    readonly APACHE_RELOAD: (clusterId: number, serverId: number) => string;
+    readonly APACHE_STATUS: (clusterId: number, serverId: number) => string;
     readonly MYSQL_STATUS: (clusterId: number, serverId: number) => string;
     readonly MYSQL_RESTART: (clusterId: number, serverId: number) => string;
     readonly MYSQL_DATABASES: (clusterId: number, serverId: number) => string;

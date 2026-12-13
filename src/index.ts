@@ -17,12 +17,14 @@ import {
   HTTP_STATUS,
 } from "./utils/constants.js";
 import {
+  validateAndParseClusterId,
   validatePersonalAccessToken,
   extractApiErrorInfo,
 } from "./utils/validation.js";
 import {
   parseServerRequest,
   resolveServerOperation,
+  validateResolvedOperation,
   generateConfirmationMessage,
 } from "./utils/intelligent-operations.js";
 import { getAvailableServers } from "./config/server-mappings.js";
@@ -50,12 +52,11 @@ const ClusterOperationSchema = z.object({
     ),
 });
 
+const serverRequestDescription =
+  'Specify one action and service followed by an exact alias from list_available_servers, e.g. "reload nginx on shop staging".';
+
 const IntelligentServerOperationSchema = z.object({
-  server_request: z
-    .string()
-    .describe(
-      'Natural language server operation request (e.g., "restart promocell staging", "reload nginx on production server")',
-    ),
+  server_request: z.string().describe(serverRequestDescription),
   personal_access_token: z
     .string()
     .optional()
@@ -112,14 +113,13 @@ class ClusterControlMCPServer {
           {
             name: "intelligent_server_operation",
             description:
-              "Perform server operations using natural language with a 5-step workflow: 1) Retrieve cluster information using PAT, 2) Parse natural language request, 3) Determine correct cluster/server with validation, 4) Execute appropriate restart command, 5) Clean up temporary files. Examples: 'restart promocell staging', 'reload nginx on production'.",
+              "Restart or reload NGINX, PHP or Apache, or start Apache on one configured server. This changes live services.",
             inputSchema: {
               type: "object",
               properties: {
                 server_request: {
                   type: "string",
-                  description:
-                    'Natural language server operation request (e.g., "restart promocell staging", "reload nginx on production server")',
+                  description: serverRequestDescription,
                 },
                 personal_access_token: {
                   type: "string",
@@ -1713,7 +1713,7 @@ class ClusterControlMCPServer {
     serverCharacter: string,
   ): Promise<number> {
     try {
-      const endpoint = `${API_ENDPOINTS.CLUSTERS_LIST()}/${clusterId}/servers`;
+      const endpoint = API_ENDPOINTS.SERVERS_LIST(clusterId);
       const response = await apiClient.get(endpoint, {
         params: { per_page: 20 },
       });
@@ -1801,6 +1801,18 @@ class ClusterControlMCPServer {
     };
   }
 
+  private async resolveServer(params: z.infer<typeof ClusterOperationSchema>) {
+    const clusterId = validateAndParseClusterId(params.cluster_id);
+    const config = await this.setupClusterConfig(params);
+    const serverId = await this.getServerId(
+      config.apiClient,
+      clusterId,
+      params.server_character,
+    );
+
+    return { ...config, clusterId, serverId };
+  }
+
   private async executeServiceAction(
     config: ClusterControlConfig,
     endpoint: string,
@@ -1832,53 +1844,40 @@ class ClusterControlMCPServer {
   }
 
   private async handleNginxRestart(args: unknown) {
-    const params = ClusterOperationSchema.parse(args);
-    const { apiClient, tempFiles } = await this.setupClusterConfig(params);
-    const endpoint = `/v1/clusters/${params.cluster_id}/servers/${await this.getServerId(apiClient, parseInt(params.cluster_id.replace(/^[Cc]-/, "")), params.server_character)}/managed/nginx/actions/restart`;
-
-    return await this.executeServiceAction(
-      { apiClient, tempFiles },
-      endpoint,
+    const server = await this.resolveServer(ClusterOperationSchema.parse(args));
+    return this.executeServiceAction(
+      server,
+      API_ENDPOINTS.NGINX_RESTART(server.clusterId, server.serverId),
       "restart",
       "NGINX",
     );
   }
 
   private async handleNginxReload(args: unknown) {
-    const params = ClusterOperationSchema.parse(args);
-    const { apiClient, tempFiles } = await this.setupClusterConfig(params);
-    const endpoint = `/v1/clusters/${params.cluster_id}/servers/${await this.getServerId(apiClient, parseInt(params.cluster_id.replace(/^[Cc]-/, "")), params.server_character)}/managed/nginx/actions/reload`;
-
-    return await this.executeServiceAction(
-      { apiClient, tempFiles },
-      endpoint,
+    const server = await this.resolveServer(ClusterOperationSchema.parse(args));
+    return this.executeServiceAction(
+      server,
+      API_ENDPOINTS.NGINX_RELOAD(server.clusterId, server.serverId),
       "reload",
       "NGINX",
     );
   }
 
   private async handlePhpRestart(args: unknown) {
-    const params = ClusterOperationSchema.parse(args);
-    const { apiClient, tempFiles } = await this.setupClusterConfig(params);
-    const endpoint = `/v1/clusters/${params.cluster_id}/servers/${await this.getServerId(apiClient, parseInt(params.cluster_id.replace(/^[Cc]-/, "")), params.server_character)}/managed/php/actions/restart`;
-
-    return await this.executeServiceAction(
-      { apiClient, tempFiles },
-      endpoint,
+    const server = await this.resolveServer(ClusterOperationSchema.parse(args));
+    return this.executeServiceAction(
+      server,
+      API_ENDPOINTS.PHP_RESTART(server.clusterId, server.serverId),
       "restart",
       "PHP-FPM",
     );
   }
 
   private async handlePhpReload(args: unknown) {
-    const params = ClusterOperationSchema.parse(args);
-    const { apiClient, tempFiles } = await this.setupClusterConfig(params);
-    const clusterId = parseInt(params.cluster_id.replace(/^[Cc]-/, ""));
-    const endpoint = `/v1/clusters/${clusterId}/servers/${await this.getServerId(apiClient, clusterId, params.server_character)}/managed/php/actions/reload`;
-
-    return await this.executeServiceAction(
-      { apiClient, tempFiles },
-      endpoint,
+    const server = await this.resolveServer(ClusterOperationSchema.parse(args));
+    return this.executeServiceAction(
+      server,
+      API_ENDPOINTS.PHP_RELOAD(server.clusterId, server.serverId),
       "reload",
       "PHP-FPM",
     );
@@ -1891,16 +1890,11 @@ class ClusterControlMCPServer {
     );
 
     try {
-      const { apiClient, tempFiles } = await this.setupClusterConfig(params);
-      const clusterId = parseInt(params.cluster_id.replace(/^[Cc]-/, ""));
-      const serverId = await this.getServerId(
-        apiClient,
-        clusterId,
-        params.server_character,
-      );
+      const { apiClient, tempFiles, clusterId, serverId } =
+        await this.resolveServer(params);
 
       const response = await apiClient.get(
-        `/v1/clusters/${clusterId}/servers/${serverId}/managed/php`,
+        API_ENDPOINTS.PHP_STATUS(clusterId, serverId),
       );
       const versions = response.data?.data?.versions;
 
@@ -1973,16 +1967,11 @@ class ClusterControlMCPServer {
     );
 
     try {
-      const { apiClient, tempFiles } = await this.setupClusterConfig(params);
-      const clusterId = parseInt(params.cluster_id.replace(/^[Cc]-/, ""));
-      const serverId = await this.getServerId(
-        apiClient,
-        clusterId,
-        params.server_character,
-      );
+      const { apiClient, tempFiles, clusterId, serverId } =
+        await this.resolveServer(params);
 
       await apiClient.post(
-        `/v1/clusters/${clusterId}/servers/${serverId}/managed/php/actions/install_version`,
+        API_ENDPOINTS.PHP_INSTALL_VERSION(clusterId, serverId),
         { version: params.version },
       );
       await this.cleanupTempFiles(tempFiles);
@@ -2023,16 +2012,11 @@ class ClusterControlMCPServer {
     );
 
     try {
-      const { apiClient, tempFiles } = await this.setupClusterConfig(params);
-      const clusterId = parseInt(params.cluster_id.replace(/^[Cc]-/, ""));
-      const serverId = await this.getServerId(
-        apiClient,
-        clusterId,
-        params.server_character,
-      );
+      const { apiClient, tempFiles, clusterId, serverId } =
+        await this.resolveServer(params);
 
       await apiClient.post(
-        `/v1/clusters/${clusterId}/servers/${serverId}/managed/php/actions/uninstall_version`,
+        API_ENDPOINTS.PHP_UNINSTALL_VERSION(clusterId, serverId),
         { version: params.version },
       );
       await this.cleanupTempFiles(tempFiles);
@@ -2075,16 +2059,11 @@ class ClusterControlMCPServer {
     );
 
     try {
-      const { apiClient, tempFiles } = await this.setupClusterConfig(params);
-      const clusterId = parseInt(params.cluster_id.replace(/^[Cc]-/, ""));
-      const serverId = await this.getServerId(
-        apiClient,
-        clusterId,
-        params.server_character,
-      );
+      const { apiClient, tempFiles, clusterId, serverId } =
+        await this.resolveServer(params);
 
       await apiClient.post(
-        `/v1/clusters/${clusterId}/servers/${serverId}/managed/php/actions/change_cli`,
+        API_ENDPOINTS.PHP_CHANGE_CLI(clusterId, serverId),
         { version: params.version },
       );
       await this.cleanupTempFiles(tempFiles);
@@ -2127,16 +2106,11 @@ class ClusterControlMCPServer {
     );
 
     try {
-      const { apiClient, tempFiles } = await this.setupClusterConfig(params);
-      const clusterId = parseInt(params.cluster_id.replace(/^[Cc]-/, ""));
-      const serverId = await this.getServerId(
-        apiClient,
-        clusterId,
-        params.server_character,
-      );
+      const { apiClient, tempFiles, clusterId, serverId } =
+        await this.resolveServer(params);
 
       await apiClient.post(
-        `/v1/clusters/${clusterId}/servers/${serverId}/managed/php/actions/change_composer`,
+        API_ENDPOINTS.PHP_CHANGE_COMPOSER(clusterId, serverId),
         { version: params.version },
       );
       await this.cleanupTempFiles(tempFiles);
@@ -2173,17 +2147,12 @@ class ClusterControlMCPServer {
     );
 
     try {
-      const { apiClient, tempFiles } = await this.setupClusterConfig(params);
-      const clusterId = parseInt(params.cluster_id.replace(/^[Cc]-/, ""));
-      const serverId = await this.getServerId(
-        apiClient,
-        clusterId,
-        params.server_character,
-      );
+      const { apiClient, tempFiles, clusterId, serverId } =
+        await this.resolveServer(params);
 
       // Get current webserver status to check for switchover
       const webserverStatus = await apiClient.get(
-        `/v1/clusters/${clusterId}/servers/${serverId}/managed/webserver`,
+        API_ENDPOINTS.WEBSERVER_STATUS(clusterId, serverId),
       );
       const activeWebserver =
         webserverStatus.data?.data?.status?.[0]?.instances?.[0]?.properties
@@ -2194,7 +2163,7 @@ class ClusterControlMCPServer {
           `🔄 Switching from NGINX to Apache on ${params.cluster_id}/${params.server_character}`,
         );
         await apiClient.post(
-          `/v1/clusters/${clusterId}/servers/${serverId}/managed/webserver/actions/switch`,
+          API_ENDPOINTS.WEBSERVER_SWITCH(clusterId, serverId),
         );
       } else {
         console.error(
@@ -2231,28 +2200,20 @@ class ClusterControlMCPServer {
   }
 
   private async handleApacheRestart(args: unknown) {
-    const params = ClusterOperationSchema.parse(args);
-    const { apiClient, tempFiles } = await this.setupClusterConfig(params);
-    const clusterId = parseInt(params.cluster_id.replace(/^[Cc]-/, ""));
-    const endpoint = `/v1/clusters/${clusterId}/servers/${await this.getServerId(apiClient, clusterId, params.server_character)}/managed/apache/actions/restart`;
-
-    return await this.executeServiceAction(
-      { apiClient, tempFiles },
-      endpoint,
+    const server = await this.resolveServer(ClusterOperationSchema.parse(args));
+    return this.executeServiceAction(
+      server,
+      API_ENDPOINTS.APACHE_RESTART(server.clusterId, server.serverId),
       "restart",
       "Apache",
     );
   }
 
   private async handleApacheReload(args: unknown) {
-    const params = ClusterOperationSchema.parse(args);
-    const { apiClient, tempFiles } = await this.setupClusterConfig(params);
-    const clusterId = parseInt(params.cluster_id.replace(/^[Cc]-/, ""));
-    const endpoint = `/v1/clusters/${clusterId}/servers/${await this.getServerId(apiClient, clusterId, params.server_character)}/managed/apache/actions/reload`;
-
-    return await this.executeServiceAction(
-      { apiClient, tempFiles },
-      endpoint,
+    const server = await this.resolveServer(ClusterOperationSchema.parse(args));
+    return this.executeServiceAction(
+      server,
+      API_ENDPOINTS.APACHE_RELOAD(server.clusterId, server.serverId),
       "reload",
       "Apache",
     );
@@ -2265,16 +2226,11 @@ class ClusterControlMCPServer {
     );
 
     try {
-      const { apiClient, tempFiles } = await this.setupClusterConfig(params);
-      const clusterId = parseInt(params.cluster_id.replace(/^[Cc]-/, ""));
-      const serverId = await this.getServerId(
-        apiClient,
-        clusterId,
-        params.server_character,
-      );
+      const { apiClient, tempFiles, clusterId, serverId } =
+        await this.resolveServer(params);
 
       const response = await apiClient.get(
-        `/v1/clusters/${clusterId}/servers/${serverId}/managed/apache`,
+        API_ENDPOINTS.APACHE_STATUS(clusterId, serverId),
       );
       const state = response.data?.data?.status?.[0];
 
@@ -2497,118 +2453,73 @@ class ClusterControlMCPServer {
   }
 
   private async handleIntelligentServerOperation(args: unknown) {
-    const params = IntelligentServerOperationSchema.parse(args);
-    let tempFiles: string[] = [];
+    const parsed = IntelligentServerOperationSchema.safeParse(args);
+    if (!parsed.success) {
+      throw new McpError(ErrorCode.InvalidParams, serverRequestDescription);
+    }
 
-    console.error(
-      `🚀 Starting intelligent server operation: "${params.server_request}"`,
+    const params = parsed.data;
+    const request = parseServerRequest(params.server_request);
+    const resolved = resolveServerOperation(request);
+    validateResolvedOperation(resolved);
+    const clusterId = String(validateAndParseClusterId(resolved.clusterId));
+
+    const availableClusters = await this.retrieveClusterInformation(
+      params.personal_access_token,
     );
-
-    try {
-      // Step 1: Retrieve cluster information first
-      console.error("📊 Step 1: Retrieving cluster information...");
-      const availableClusters = await this.retrieveClusterInformation(
-        params.personal_access_token,
-      );
-      console.error("✅ Step 1 Complete: Cluster information retrieved");
-
-      // Step 2: Parse natural language request
-      console.error("🔍 Step 2: Parsing natural language request...");
-      const request = parseServerRequest(params.server_request);
-      console.error(
-        `✅ Step 2 Complete: Parsed request - Operation: ${request.operation}, Server: ${request.serverName}`,
-      );
-
-      // Step 3: Determine correct cluster and server with validation
-      console.error("🎯 Step 3: Determining cluster and server...");
-      const resolved = await this.determineClusterAndServer(
-        request,
-        availableClusters,
-      );
-      const confirmationMessage = generateConfirmationMessage(
-        resolved.resolved,
-      );
-      console.error("✅ Step 3 Complete: Cluster and server determined");
-
-      // Step 4: Execute appropriate restart command
-      console.error("⚡ Step 4: Executing server operation...");
-      // Step 4: Execute appropriate operation
-      let result;
-      const operationParams = {
-        cluster_id: resolved.resolved.clusterId,
-        server_character: resolved.resolved.serverCharacter,
-        personal_access_token: params.personal_access_token,
-      };
-
-      switch (resolved.resolved.operation) {
-        case "nginx_restart":
-          result = await this.handleNginxRestart(operationParams);
-          break;
-        case "nginx_reload":
-          result = await this.handleNginxReload(operationParams);
-          break;
-        case "php_restart":
-          result = await this.handlePhpRestart(operationParams);
-          break;
-        case "php_reload":
-          result = await this.handlePhpReload(operationParams);
-          break;
-        case "apache_restart":
-          result = await this.handleApacheRestart(operationParams);
-          break;
-        case "apache_reload":
-          result = await this.handleApacheReload(operationParams);
-          break;
-        case "apache_start":
-          result = await this.handleApacheStart(operationParams);
-          break;
-        default:
-          throw new McpError(
-            ErrorCode.InvalidParams,
-            `Unsupported operation: ${resolved.resolved.operation}`,
-          );
-      }
-      console.error("✅ Step 4 Complete: Server operation executed");
-
-      // Step 5: Clean up any temporary files
-      console.error("🧹 Step 5: Cleaning up temporary files...");
-      await this.cleanupTempFiles(tempFiles);
-      console.error("✅ Step 5 Complete: Cleanup finished");
-
-      // Enhance the result with intelligent operation context
-      return {
-        content: [
-          {
-            type: "text",
-            text: `${confirmationMessage}\n\n${result.content[0].text}`,
-          },
-        ],
-      };
-    } catch (error) {
-      console.error(
-        `❌ Intelligent server operation failed for: "${params.server_request}"`,
-        error,
-      );
-
-      // Clean up temp files even on error
-      console.error("🧹 Emergency cleanup: Removing temporary files...");
-      await this.cleanupTempFiles(tempFiles);
-
-      if (error instanceof McpError) {
-        throw error;
-      }
-
-      const errorInfo = extractApiErrorInfo(error);
+    if (!availableClusters.some(({ id }) => String(id) === clusterId)) {
       throw new McpError(
-        ErrorCode.InternalError,
-        `Intelligent server operation failed: ${errorInfo.message || "Unknown error"}`,
+        ErrorCode.InvalidParams,
+        `Cluster ${resolved.clusterId} not found in available clusters.`,
       );
     }
+
+    let result;
+    const operationParams = {
+      cluster_id: resolved.clusterId,
+      server_character: resolved.serverCharacter,
+      personal_access_token: params.personal_access_token,
+    };
+
+    switch (resolved.operation) {
+      case "nginx_restart":
+        result = await this.handleNginxRestart(operationParams);
+        break;
+      case "nginx_reload":
+        result = await this.handleNginxReload(operationParams);
+        break;
+      case "php_restart":
+        result = await this.handlePhpRestart(operationParams);
+        break;
+      case "php_reload":
+        result = await this.handlePhpReload(operationParams);
+        break;
+      case "apache_restart":
+        result = await this.handleApacheRestart(operationParams);
+        break;
+      case "apache_reload":
+        result = await this.handleApacheReload(operationParams);
+        break;
+      case "apache_start":
+        result = await this.handleApacheStart(operationParams);
+        break;
+      default:
+        throw new McpError(
+          ErrorCode.InvalidParams,
+          `Unsupported operation: ${resolved.operation}`,
+        );
+    }
+
+    return {
+      content: [
+        {
+          type: "text",
+          text: `${generateConfirmationMessage(resolved)}\n\n${result.content[0].text}`,
+        },
+      ],
+    };
   }
 
-  /**
-   * Step 1: Retrieve cluster information using PAT
-   */
   private async retrieveClusterInformation(
     personalAccessToken?: string,
   ): Promise<MaxClusterCluster[]> {
@@ -2647,51 +2558,6 @@ class ClusterControlMCPServer {
     }
   }
 
-  /**
-   * Step 3: Determine correct cluster and server with validation
-   */
-  private async determineClusterAndServer(
-    request: any,
-    availableClusters: MaxClusterCluster[],
-  ): Promise<any> {
-    console.error(`🔍 Resolving server mapping for: "${request.serverName}"`);
-    const resolved = resolveServerOperation(request);
-
-    // Validate cluster exists
-    const clusterNumber = resolved.clusterId.replace(/^[Cc]-/, "");
-    const clusterExists = availableClusters.some(
-      (cluster) => cluster.id.toString() === clusterNumber,
-    );
-
-    if (!clusterExists) {
-      throw new McpError(
-        ErrorCode.InvalidParams,
-        `Cluster ${resolved.clusterId} not found in available clusters. Available clusters: ${availableClusters
-          .map((c) => `C-${c.id}`)
-          .join(", ")}`,
-      );
-    }
-
-    console.error(`✅ Cluster validation passed for ${resolved.clusterId}`);
-
-    // Find the cluster details for additional context
-    const clusterDetails = availableClusters.find(
-      (cluster) => cluster.id.toString() === clusterNumber,
-    );
-
-    console.error(
-      `🎯 Final resolution: ${resolved.clusterId}/${resolved.serverCharacter} → ${clusterDetails?.name || "Unknown"}`,
-    );
-
-    return {
-      resolved,
-      clusterDetails,
-    };
-  }
-
-  /**
-   * Step 4: Clean up temporary files created during the process
-   */
   private async cleanupTempFiles(tempFiles: string[]): Promise<void> {
     if (tempFiles.length === 0) return;
 
@@ -2753,7 +2619,7 @@ class ClusterControlMCPServer {
         content: [
           {
             type: "text",
-            text: `📋 Available Server Mappings:\n\n${serverList}\n\n💡 You can use these server names with natural language commands like:\n• "restart nginx on promocell staging"\n• "reload nginx production"\n• "restart php staging server"`,
+            text: `Available server aliases\n\n${serverList}\n\n${serverRequestDescription}`,
           },
         ],
       };
